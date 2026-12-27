@@ -23,7 +23,7 @@ async function enrich(d, orders) {
 }
 const TRANSITIONS = {
   buyer: { delivered: ['shipped'], cancelled: ['pending'] },
-  seller: { shipped: ['confirmed'], cancelled: ['pending'] },
+  seller: { shipped: ['confirmed'], delivered: ['shipped'], cancelled: ['pending'] },
   admin: { refunded: ['confirmed', 'shipped', 'delivered'], cancelled: ['pending', 'confirmed'] },
 };
 
