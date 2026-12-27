@@ -1,4 +1,6 @@
 import express from 'express' ;
+import { createRemoteJWKSet, jwtVerify } from "jose";
+
 import 'dotenv/config' ;
 import { MongoClient } from 'mongodb';
 
@@ -21,6 +23,8 @@ const mongoClient = await connectToMongoDB() ;
 const db = mongoClient.db("ReLoop") ;
 const collection = db.collection("") ;
 
+
+// JWt middleware for token verification
 const verifyToken = async (req, res, next) => {
   const authHeader = req.headers.authorization;
 
@@ -46,6 +50,48 @@ const verifyToken = async (req, res, next) => {
     return res.status(500).send({ msg: "Server Error!" });
   }
 };
+
+// ---------------- Admin Middleware ----------------
+
+const verifyAdmin = async (req, res, next) => {
+
+  const authHeader = req.headers.authorization;
+
+  if (!authHeader) {
+    return res.status(401).send({ msg: "Unauthorized!" });
+  }
+
+  const token = authHeader.split(" ")[1];
+
+  if (!token) {
+    return res.status(401).send({ msg: "Unauthorized!" });
+  }
+
+  const JWKS = createRemoteJWKSet(
+    new URL(`${process.env.CLIENT_URL}/api/auth/jwks`),
+  );
+
+  try {
+    const { payload } = await jwtVerify(token, JWKS);
+
+    // শুধুমাত্র admin রোল থাকলে অনুমতি
+    if (payload.role !== "admin") {
+      return res.status(403).send({
+        msg: "You are not admin. Access denied!",
+      });
+    }
+
+    req.user = payload;
+    next();
+
+  } catch (error) {
+    return res.status(500).send({ msg: "Server Error!" });
+  }
+};
+
+app.get("/admin/groups", verifyAdmin, async (req, res) => {
+  // Admin-only API logic
+});
 
 
 app.get('/', (req, res) => {
