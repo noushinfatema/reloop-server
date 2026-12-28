@@ -15,7 +15,18 @@ import ai from './modules/aiAssistant/ai.routes.js';
 const app = express();
 const allowed = (process.env.CLIENT_URL || 'http://localhost:3000').split(',').map(s => s.trim()).filter(Boolean)
   .concat((process.env.FRONTEND_URLS || '').split(',').map(s => s.trim()).filter(Boolean));
-app.use(cors({ origin: (origin, cb) => (!origin || allowed.includes(origin)) ? cb(null, true) : cb(new Error('CORS blocked')), credentials: true }));
+app.use(cors({
+  origin: (origin, cb) => {
+    if (!origin) return cb(null, true);
+    let host = '';
+    try { host = new URL(origin).hostname; } catch {}
+    // Allow configured origins plus Vercel deployment/production domains, so
+    // preview deployments of the frontend can call this API in production.
+    const okOrigin = allowed.includes(origin) || host.endsWith('.vercel.app');
+    return okOrigin ? cb(null, true) : cb(new Error('CORS blocked'));
+  },
+  credentials: true,
+}));
 app.use(express.json({ limit: '1mb' }));
 
 app.get('/health', (req, res) => res.json({ success: true, status: 'ok', service: 'ReLoop API', time: new Date().toISOString() }));
