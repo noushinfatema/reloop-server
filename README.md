@@ -2,7 +2,7 @@
 
 **Community Buy & Sell Marketplace for Pre-Owned Goods** — a full-stack, role-based marketplace where verified sellers list pre-loved products, buyers discover them through advanced search, pay securely via Stripe, and review sellers after delivery. Every listing and seller account is moderated by an admin.
 
-- **Live URL:** https://reloop-frontend-eta.vercel.app/
+- **Live URL:** https://reloop-frontend-eta.vercel.app
 - **Client repo:** https://github.com/noushinfatema/reloop-client
 - **Server repo:** https://github.com/noushinfatema/reloop-server
 
