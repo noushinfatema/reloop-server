@@ -16,6 +16,9 @@ export const isOid = (v) => !!oid(v);
 export function col(name) { return getDb().then(d => d.collection(name)); }
 export async function ensureIndexes() {
   const d = await getDb();
+  // Pending payments historically stored transactionId:null, which collides
+  // with the unique sparse index below — unset nulls so only real IDs index.
+  await d.collection('payments').updateMany({ transactionId: null }, { $unset: { transactionId: '' } }).catch(() => {});
   await Promise.allSettled([
     d.collection('reviews').createIndex({ orderId: 1 }, { unique: true }),
     d.collection('payments').createIndex({ orderId: 1 }, { unique: true }),

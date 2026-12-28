@@ -42,6 +42,40 @@ r.delete('/me/wishlist/:listingId', verifyToken, asyncHandler(async (req, res) =
   ok(res, {}, 200, 'Removed from wishlist');
 }));
 
+// Cart stored on the user document (like wishlist)
+r.get('/me/cart', verifyToken, asyncHandler(async (req, res) => {
+  const d = await getDb();
+  const u = await d.collection('user').findOne({ _id: oid(req.userId) });
+  const ids = (u?.cart || []).map(oid).filter(Boolean);
+  const rows = await d.collection('listings').find({ _id: { $in: ids } }).toArray();
+  const order = Object.fromEntries(ids.map((id, i) => [String(id), i]));
+  const catIds = [...new Set(rows.map(x => String(x.categoryId)))].map(oid).filter(Boolean);
+  const cats = await d.collection('categories').find({ _id: { $in: catIds } }).toArray();
+  const cm = Object.fromEntries(cats.map(c => [String(c._id), { _id: String(c._id), name: c.name }]));
+  const items = rows.sort((a, b) => order[String(a._id)] - order[String(b._id)])
+    .map(x => ({ ...x, _id: String(x._id), sellerId: String(x.sellerId), categoryId: String(x.categoryId), category: cm[String(x.categoryId)] || null }));
+  ok(res, { items, total: items.reduce((s, x) => s + Number(x.price || 0), 0), count: items.length });
+}));
+r.post('/me/cart/:listingId', verifyToken, asyncHandler(async (req, res) => {
+  const d = await getDb();
+  const listing = await d.collection('listings').findOne({ _id: oid(req.params.listingId) });
+  if (!listing) throw new ApiError(404, 'Listing not found');
+  if (!['approved', 'active'].includes(listing.status)) throw new ApiError(409, 'Listing is not available');
+  if (String(listing.sellerId) === req.userId) throw new ApiError(400, 'You cannot buy your own listing');
+  await d.collection('user').updateOne({ _id: oid(req.userId) }, { $addToSet: { cart: listing._id } });
+  ok(res, {}, 200, 'Added to cart');
+}));
+r.delete('/me/cart/:listingId', verifyToken, asyncHandler(async (req, res) => {
+  const d = await getDb();
+  await d.collection('user').updateOne({ _id: oid(req.userId) }, { $pull: { cart: oid(req.params.listingId) } });
+  ok(res, {}, 200, 'Removed from cart');
+}));
+r.delete('/me/cart', verifyToken, asyncHandler(async (req, res) => {
+  const d = await getDb();
+  await d.collection('user').updateOne({ _id: oid(req.userId) }, { $set: { cart: [] } });
+  ok(res, {}, 200, 'Cart cleared');
+}));
+
 r.get('/admin/all', verifyToken, requireAdmin, asyncHandler(async (req, res) => {
   const d = await getDb();
   const { page, limit, skip } = pagination(req);

@@ -13,6 +13,6 @@ export const pubUser = (u) => u && ({
   phone: u.phone || '', address: u.address || '',
   businessName: u.businessName || '', businessDescription: u.businessDescription || '',
   nidOrDocument: u.nidOrDocument || '', isBanned: !!u.isBanned,
-  wishlist: (u.wishlist || []).map(String), createdAt: u.createdAt,
+  wishlist: (u.wishlist || []).map(String), cart: (u.cart || []).map(String), createdAt: u.createdAt,
 });
 export { oid };
